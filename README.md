@@ -5,9 +5,19 @@ This package requires PHP 8.3 or later and supports Laravel 6.x - 11.x.
 
 # Installation
 
-Execute composer command.
+v4 is released only from this fork (shippinno/FluentCsv), not from Packagist.  
+Add the repository to your `composer.json`.
 
-    composer require sukohi/fluent-csv:3.*
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/shippinno/FluentCsv"
+        }
+    ]
+
+Then execute composer command.
+
+    composer require sukohi/fluent-csv:^4.0
 
 # Usage
 
