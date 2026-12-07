@@ -66,7 +66,7 @@ class FluentCsv {
         fwrite($fp, $csv_data);
         fseek($fp, 0);
 
-        while($row_data = fgetcsv($fp)) {
+        while($row_data = fgetcsv($fp, null, ',', '"', '\\')) {
 
             $data[] = $row_data;
 
@@ -82,7 +82,7 @@ class FluentCsv {
 
         foreach ($this->csv_data as $line) {
 
-            fputcsv($fp, $line);
+            fputcsv($fp, $line, ',', '"', '\\');
 
         }
 
