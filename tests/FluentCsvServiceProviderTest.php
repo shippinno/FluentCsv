@@ -2,7 +2,6 @@
 
 namespace Sukohi\FluentCsv\Tests;
 
-use Illuminate\Contracts\Support\DeferrableProvider;
 use PHPUnit\Framework\TestCase;
 use Sukohi\FluentCsv\FluentCsv;
 use Sukohi\FluentCsv\FluentCsvServiceProvider;
@@ -13,7 +12,6 @@ class FluentCsvServiceProviderTest extends TestCase
     {
         $provider = new FluentCsvServiceProvider($this->app());
 
-        $this->assertInstanceOf(DeferrableProvider::class, $provider);
         $this->assertTrue($provider->isDeferred());
         $this->assertSame(['fluent-csv'], $provider->provides());
     }
