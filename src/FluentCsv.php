@@ -59,14 +59,14 @@ class FluentCsv {
 	    $data = [];
         $original_data = file_get_contents($path);
         $csv_data = (!empty($encoding))
-            ? mb_convert_encoding($original_data, 'utf-8', 'SJIS-win')
+            ? mb_convert_encoding($original_data, 'utf-8', $encoding)
             : $original_data;
 
         $fp = tmpfile();
         fwrite($fp, $csv_data);
         fseek($fp, 0);
 
-        while($row_data = fgetcsv($fp)) {
+        while($row_data = fgetcsv($fp, null, ',', '"', '\\')) {
 
             $data[] = $row_data;
 
@@ -82,7 +82,7 @@ class FluentCsv {
 
         foreach ($this->csv_data as $line) {
 
-            fputcsv($fp, $line);
+            fputcsv($fp, $line, ',', '"', '\\');
 
         }
 
