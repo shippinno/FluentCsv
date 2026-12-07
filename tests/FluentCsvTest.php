@@ -45,6 +45,19 @@ class FluentCsvTest extends TestCase
         $this->assertSame("\x82\xA0,\x87\x40,\x81\x60\r\n", file_get_contents($path));
     }
 
+    public function testSaveMapsWaveDashAndReplacesUnconvertibleCharsWhenConvertingToSjisWin(): void
+    {
+        $path = $this->tempPath();
+
+        (new FluentCsv())
+            ->setData([["\u{301C}", "a\u{1F600}"]], 'SJIS-win')
+            ->save($path);
+
+        // 〜（波ダッシュ U+301C。Mac で入力される）は ～ と同じ 8160 になり、
+        // SJIS-win に無い文字（絵文字）は ? に置き換わる
+        $this->assertSame("\x81\x60,a?\r\n", file_get_contents($path));
+    }
+
     public function testSaveQuotesFieldsAndConvertsNewlinesInsideFieldsToCrlf(): void
     {
         $path = $this->tempPath();
@@ -57,6 +70,18 @@ class FluentCsvTest extends TestCase
             "\"a,b\",\"say \"\"hi\"\"\",\"line1\r\nline2\",\"with space\",,,10\r\n",
             file_get_contents($path)
         );
+    }
+
+    public function testSaveDoesNotDoubleQuoteAfterBackslash(): void
+    {
+        $path = $this->tempPath();
+
+        (new FluentCsv())
+            ->addData(['x\\"y'])
+            ->save($path);
+
+        // fputcsv の既定のエスケープ文字（\）の直後の " は二重にならない（今の挙動）
+        $this->assertSame("\"x\\\"y\"\r\n", file_get_contents($path));
     }
 
     public function testSetDataReplacesExistingRows(): void
@@ -131,6 +156,15 @@ class FluentCsvTest extends TestCase
         $path = $this->tempFile("あ\r\n");
 
         $this->assertSame([['あ']], (new FluentCsv())->parse($path, 'UTF-8'));
+    }
+
+    public function testParseThrowsValueErrorForUnknownEncoding(): void
+    {
+        $path = $this->tempFile("a\r\n");
+
+        $this->expectException(\ValueError::class);
+
+        (new FluentCsv())->parse($path, 'no-such-encoding');
     }
 
     public function testParseReturnsBlankLineAsRowWithNull(): void
