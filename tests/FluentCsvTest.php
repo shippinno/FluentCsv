@@ -133,6 +133,14 @@ class FluentCsvTest extends TestCase
         );
     }
 
+    public function testParseKeepsQuoteAfterBackslashInsideField(): void
+    {
+        $path = $this->tempFile("\"x\\\"y\",z\n");
+
+        // fgetcsv の既定のエスケープ文字（\）の直後の " はフィールドを閉じない（今の挙動）
+        $this->assertSame([['x\\"y', 'z']], (new FluentCsv())->parse($path));
+    }
+
     public function testParseConvertsFromSjisWinWhenEncodingIsGiven(): void
     {
         $path = $this->tempFile("\x82\xA0,\x87\x40,\x81\x60\r\n");
