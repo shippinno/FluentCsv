@@ -59,7 +59,7 @@ class FluentCsv {
 	    $data = [];
         $original_data = file_get_contents($path);
         $csv_data = (!empty($encoding))
-            ? mb_convert_encoding($original_data, 'utf-8', 'SJIS-win')
+            ? mb_convert_encoding($original_data, 'utf-8', $encoding)
             : $original_data;
 
         $fp = tmpfile();
