@@ -1,0 +1,158 @@
+<?php
+
+namespace Sukohi\FluentCsv\Tests;
+
+use PHPUnit\Framework\TestCase;
+use Sukohi\FluentCsv\FluentCsv;
+
+class FluentCsvTest extends TestCase
+{
+    /** @var string[] */
+    private $files = [];
+
+    protected function tearDown(): void
+    {
+        foreach ($this->files as $file) {
+            if (is_file($file)) {
+                unlink($file);
+            }
+        }
+    }
+
+    public function testSaveWritesUtf8WithCrlfByDefault(): void
+    {
+        $path = $this->tempPath();
+
+        $bytes = (new FluentCsv())
+            ->addData(['id', '名前'])
+            ->addData(['1', 'りんご'])
+            ->save($path);
+
+        $expected = "id,名前\r\n1,りんご\r\n";
+        $this->assertSame($expected, file_get_contents($path));
+        $this->assertSame(strlen($expected), $bytes);
+    }
+
+    public function testSaveConvertsToSjisWin(): void
+    {
+        $path = $this->tempPath();
+
+        (new FluentCsv())
+            ->setData([['あ', '①', '～']], 'SJIS-win')
+            ->save($path);
+
+        // あ = 82A0, ①（NEC 特殊文字）= 8740, ～（全角チルダ U+FF5E）= 8160
+        $this->assertSame("\x82\xA0,\x87\x40,\x81\x60\r\n", file_get_contents($path));
+    }
+
+    public function testSaveQuotesFieldsAndConvertsNewlinesInsideFieldsToCrlf(): void
+    {
+        $path = $this->tempPath();
+
+        (new FluentCsv())
+            ->addData(['a,b', 'say "hi"', "line1\nline2", 'with space', '', null, 10])
+            ->save($path);
+
+        $this->assertSame(
+            "\"a,b\",\"say \"\"hi\"\"\",\"line1\r\nline2\",\"with space\",,,10\r\n",
+            file_get_contents($path)
+        );
+    }
+
+    public function testSetDataReplacesExistingRows(): void
+    {
+        $path = $this->tempPath();
+
+        (new FluentCsv())
+            ->addData(['old'])
+            ->setData([['new']], 'UTF-8')
+            ->save($path);
+
+        $this->assertSame("new\r\n", file_get_contents($path));
+    }
+
+    public function testClearDataRemovesRowsAndKeepsEncoding(): void
+    {
+        $path = $this->tempPath();
+
+        $csv = (new FluentCsv())
+            ->setData([['old']], 'SJIS-win')
+            ->clearData();
+
+        $this->assertSame(0, $csv->save($path));
+        $this->assertSame('', file_get_contents($path));
+
+        $csv->addData(['あ'])->save($path);
+        $this->assertSame("\x82\xA0\r\n", file_get_contents($path));
+    }
+
+    public function testSetEncodingChangesOutputEncoding(): void
+    {
+        $path = $this->tempPath();
+
+        (new FluentCsv())
+            ->addData(['あ'])
+            ->setEncoding('SJIS-win')
+            ->save($path);
+
+        $this->assertSame("\x82\xA0\r\n", file_get_contents($path));
+    }
+
+    public function testParseReadsUtf8RowsWhenEncodingIsEmpty(): void
+    {
+        $path = $this->tempFile("id,名前\r\n\"x,y\",\"line1\nline2\"\n");
+
+        $this->assertSame(
+            [['id', '名前'], ['x,y', "line1\nline2"]],
+            (new FluentCsv())->parse($path)
+        );
+    }
+
+    public function testParseConvertsFromSjisWinWhenEncodingIsGiven(): void
+    {
+        $path = $this->tempFile("\x82\xA0,\x87\x40,\x81\x60\r\n");
+
+        $this->assertSame(
+            [['あ', '①', '～']],
+            (new FluentCsv())->parse($path, 'SJIS-win')
+        );
+    }
+
+    public function testParseAlwaysConvertsFromSjisWinWhateverEncodingIsGiven(): void
+    {
+        // 第 2 引数の値は見ておらず、空でなければ SJIS-win から変換する（今の挙動）
+        $path = $this->tempFile("\x82\xA0\r\n");
+
+        $this->assertSame([['あ']], (new FluentCsv())->parse($path, 'UTF-8'));
+    }
+
+    public function testParseReturnsBlankLineAsRowWithNull(): void
+    {
+        $path = $this->tempFile("a\n\nb\n");
+
+        $this->assertSame([['a'], [null], ['b']], (new FluentCsv())->parse($path));
+    }
+
+    public function testParseReturnsEmptyArrayForEmptyFile(): void
+    {
+        $path = $this->tempFile('');
+
+        $this->assertSame([], (new FluentCsv())->parse($path));
+    }
+
+    private function tempPath(): string
+    {
+        $path = tempnam(sys_get_temp_dir(), 'fluent-csv-');
+        $this->files[] = $path;
+
+        return $path;
+    }
+
+    private function tempFile(string $contents): string
+    {
+        $path = $this->tempPath();
+        file_put_contents($path, $contents);
+
+        return $path;
+    }
+}
