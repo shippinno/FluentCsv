@@ -118,10 +118,17 @@ class FluentCsvTest extends TestCase
         );
     }
 
-    public function testParseAlwaysConvertsFromSjisWinWhateverEncodingIsGiven(): void
+    public function testParseConvertsFromGivenEncoding(): void
     {
-        // 第 2 引数の値は見ておらず、空でなければ SJIS-win から変換する（今の挙動）
-        $path = $this->tempFile("\x82\xA0\r\n");
+        // EUC-JP の「あ」= A4A2
+        $path = $this->tempFile("\xA4\xA2\r\n");
+
+        $this->assertSame([['あ']], (new FluentCsv())->parse($path, 'EUC-JP'));
+    }
+
+    public function testParseReadsUtf8AsIsWhenUtf8IsGiven(): void
+    {
+        $path = $this->tempFile("あ\r\n");
 
         $this->assertSame([['あ']], (new FluentCsv())->parse($path, 'UTF-8'));
     }
